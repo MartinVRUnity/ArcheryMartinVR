@@ -3,7 +3,8 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - Arrow
   layers:
   - Default
   - TransparentFX
@@ -13,10 +14,10 @@ TagManager:
   - UI
   - String
   - Bow
-  - 
-  - 
-  - 
-  - 
+  - Arrow
+  - Blocade
+  - Player
+  - Interactables
   - 
   - 
   - 
