@@ -89,11 +89,12 @@ public class GameManager : MonoBehaviour
         timerText.text = "TIME'S UP!";
         yield return new WaitForSeconds(1f);
 
-        // Hide timer, show the final score big and clear!
+        // Hide timer and ongoing score, show the final score big and clear!
         timerText.gameObject.SetActive(false);
+        scoreText.gameObject.SetActive(false); // <-- Hidden so it doesn't overlap!
 
         resultText.gameObject.SetActive(true);
-        resultText.text = $"Nice! You scored:\n{currentScore} points!";
+        resultText.text = $"You scored:\n{currentScore} points!";
     }
 
     public void AddPoints(int points)
