@@ -1,6 +1,7 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using TMPro;
+using UnityEngine.XR.Interaction.Toolkit.Interactables; // Added for grab checks!
 
 public class GameManager : MonoBehaviour
 {
@@ -34,6 +35,10 @@ public class GameManager : MonoBehaviour
     public void StartGameSequence()
     {
         if (isGameActive || isCountingDown) return;
+
+        // Clean up old projectiles safely right as you step ON the tile!
+        ClearAllProjectiles();
+
         gameCoroutine = StartCoroutine(PlayGameFlow());
     }
 
@@ -51,15 +56,12 @@ public class GameManager : MonoBehaviour
         isCountingDown = true;
         currentScore = 0;
 
-        // Hide final results when starting fresh
         resultText.gameObject.SetActive(false);
 
-        // Show the countdown/timer and score UI
         timerText.gameObject.SetActive(true);
         scoreText.gameObject.SetActive(true);
         scoreText.text = "Score: 0";
 
-        // Countdown sequence
         timerText.text = "GET READY!";
         yield return new WaitForSeconds(1.5f);
 
@@ -72,7 +74,6 @@ public class GameManager : MonoBehaviour
         timerText.text = "GO!";
         yield return new WaitForSeconds(0.5f);
 
-        // Start the main game
         isCountingDown = false;
         isGameActive = true;
         timeRemaining = gameDuration;
@@ -84,14 +85,12 @@ public class GameManager : MonoBehaviour
             yield return null;
         }
 
-        // Game Over sequence
         isGameActive = false;
         timerText.text = "TIME'S UP!";
         yield return new WaitForSeconds(1f);
 
-        // Hide timer and ongoing score, show the final score big and clear!
         timerText.gameObject.SetActive(false);
-        scoreText.gameObject.SetActive(false); // <-- Hidden so it doesn't overlap!
+        scoreText.gameObject.SetActive(false);
 
         resultText.gameObject.SetActive(true);
         resultText.text = $"You scored:\n{currentScore} points!";
@@ -105,24 +104,83 @@ public class GameManager : MonoBehaviour
         scoreText.text = $"Score: {currentScore}";
     }
 
+    private void ClearAllProjectiles()
+    {
+        // 1. Find and destroy arrows (with safety filters)
+        GameObject[] allObjects = GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+        foreach (GameObject obj in allObjects)
+        {
+            if (obj != null && (obj.name.Contains("StickingArrow") || obj.name.Contains("Arrow")))
+            {
+                // SAFETY CHECK A: Is the player actively grabbing this arrow?
+                var grab = obj.GetComponent<XRGrabInteractable>();
+                if (grab != null && grab.isSelected)
+                {
+                    continue; // Skip destroying!
+                }
+
+                // SAFETY CHECK B: Is the arrow notched on the bow or held in a hand?
+                if (IsAttachedToPlayer(obj.transform))
+                {
+                    continue; // Skip destroying!
+                }
+
+                Destroy(obj);
+            }
+        }
+
+        // 2. Find and destroy all axes tagged as "ThrownAxe"
+        GameObject[] thrownAxes = GameObject.FindGameObjectsWithTag("ThrownAxe");
+        foreach (GameObject axe in thrownAxes)
+        {
+            if (axe != null)
+            {
+                // Just in case, make sure we aren't holding the axe we want to destroy
+                var grab = axe.GetComponent<XRGrabInteractable>();
+                if (grab != null && grab.isSelected)
+                {
+                    continue;
+                }
+
+                Destroy(axe);
+            }
+        }
+
+        Debug.Log("Cleaned up old arrows and axes safely!");
+    }
+
+    // Helper method to check if an object is parented to the player, hands, or bow
+    private bool IsAttachedToPlayer(Transform t)
+    {
+        Transform current = t.parent;
+        while (current != null)
+        {
+            string parentName = current.name.ToLower();
+            if (parentName.Contains("bow") ||
+                parentName.Contains("hand") ||
+                parentName.Contains("controller") ||
+                parentName.Contains("string") ||
+                parentName.Contains("rig"))
+            {
+                return true; // It's attached to the player's equipment!
+            }
+            current = current.parent;
+        }
+        return false;
+    }
+
     private void ResetGameUI()
     {
         isGameActive = false;
         isCountingDown = false;
         currentScore = 0;
 
-        // 1. FIND AND DESTROY ALL PHYSICAL ARROWS STILL IN THE SCENE
-        GameObject[] allObjects = GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
-        foreach (GameObject obj in allObjects)
+        // 🪓 Put a fresh axe back on the table when stepping off/resetting!
+        if (AxeSpawner.Instance != null)
         {
-            // This grabs any active clones of StickingArrow or flying Arrow
-            if (obj.name.Contains("StickingArrow") || obj.name.Contains("Arrow"))
-            {
-                Destroy(obj);
-            }
+            AxeSpawner.Instance.ResetSpawner();
         }
 
-        // 2. Reset the scoreboard UI elements
         timerText.gameObject.SetActive(true);
         timerText.text = "Step on the Tile to Start!";
 

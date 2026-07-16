@@ -5,6 +5,7 @@ TagManager:
   serializedVersion: 3
   tags:
   - Arrow
+  - ThrownAxe
   layers:
   - Default
   - TransparentFX
@@ -18,7 +19,7 @@ TagManager:
   - Blocade
   - Player
   - Interactables
-  - 
+  - ThrownAxe
   - 
   - 
   - 
