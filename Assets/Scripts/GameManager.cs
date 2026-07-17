@@ -1,7 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
 using TMPro;
-using UnityEngine.XR.Interaction.Toolkit.Interactables; // Added for grab checks!
+using UnityEngine.XR.Interaction.Toolkit.Interactables; // Required for grab checks!
 
 public class GameManager : MonoBehaviour
 {
@@ -36,8 +36,14 @@ public class GameManager : MonoBehaviour
     {
         if (isGameActive || isCountingDown) return;
 
-        // Clean up old projectiles safely right as you step ON the tile!
+        // 🧹 1. Clean up old projectiles safely right as you step ON the tile!
         ClearAllProjectiles();
+
+        // 🪓 2. Spawn/Reset a fresh axe on the table for this new round!
+        if (AxeSpawner.Instance != null)
+        {
+            AxeSpawner.Instance.ResetSpawner();
+        }
 
         gameCoroutine = StartCoroutine(PlayGameFlow());
     }
@@ -135,11 +141,11 @@ public class GameManager : MonoBehaviour
         {
             if (axe != null)
             {
-                // Just in case, make sure we aren't holding the axe we want to destroy
+                // SAFETY CHECK C: Is the player holding this axe in their hand?
                 var grab = axe.GetComponent<XRGrabInteractable>();
                 if (grab != null && grab.isSelected)
                 {
-                    continue;
+                    continue; // Skip destroying! Keep it in the player's hand!
                 }
 
                 Destroy(axe);
@@ -175,11 +181,8 @@ public class GameManager : MonoBehaviour
         isCountingDown = false;
         currentScore = 0;
 
-        // 🪓 Put a fresh axe back on the table when stepping off/resetting!
-        if (AxeSpawner.Instance != null)
-        {
-            AxeSpawner.Instance.ResetSpawner();
-        }
+        // NOTE: We no longer trigger AxeSpawner.ResetSpawner() here.
+        // This keeps the table quiet when stepping off, so you can walk up and look at targets.
 
         timerText.gameObject.SetActive(true);
         timerText.text = "Step on the Tile to Start!";

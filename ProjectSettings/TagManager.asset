@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Arrow
   - ThrownAxe
+  - StickyTarget
   layers:
   - Default
   - TransparentFX
